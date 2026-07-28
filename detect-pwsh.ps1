@@ -1,34 +1,36 @@
 <#
 .SYNOPSIS
-    local-{version}.profile-objects.md erstellen.
+    Generate local-{version}.profile-objects.md file.
 .DESCRIPTION
-    Ermittelt laufende pwsh-Infos und schreibt eine Markdown-Datei: local-{version}.profile-objects.md
-    Das Script hilft sozusagen bei den Analysen und Fehlern.
+    Analyzes current PowerShell session details and exports a Markdown report: local-{version}.profile-objects.md
+    This script assists with diagnostic analysis and debugging environment profiles.
 .EXAMPLE
-    Eine PowerShell starten und .\detect-pwsh.ps1 aufrufen,z.B.
-    {%EDITOR%} .\local-{0}.profile-objects.md . Dadurch erkennen Sie welche Umgebung in der shell geladen oder verarbeitet wird.
+    Open a PowerShell console and run .\detect-pwsh.ps1. This allows you to inspect the environment loaded into the current shell.
 .NOTES 
     Dieses Projekt steht unter der Business Source License 1.1 (BSL 1.1).
+    Nutzung in Firmenumgebungen, staatlichen Stellen, Behörden sowie deren 
+    EDV-Abteilungen (Commercial & Public Sector Use) ist strikt kostenpflichtig!
     Kontakt für Lizenzanfragen: franjo_kiel [at] web [dot] de
-    Alles Weitere in den Dateien:
-    BITTE_Lesen.md und LICENSE.md 
+    Alles Weitere in den Dateien: BITTE_Lesen.md und LICENSE.md
+
+    ----------------------------------------------------------------------------------
+
+    This project is licensed under the Business Source License 1.1 (BSL 1.1).
+    Use in corporate environments, government agencies, public authorities, and their
+    IT departments (Commercial & Public Sector Use) is strictly subject to a fee!
+    Contact for licensing inquiries: franjo_kiel [at] web [dot] de
+    For further details, see the files: BITTE_Lesen.md and LICENSE.md
 .AUTHOR
-    https://github.com/Mr-Luckyowl/
-        
+    https://github.com/Mr-Luckyowl
 #>
 
-#
-# detect-pwsh.ps1
-#
 Set-StrictMode -Version Latest
-#
+
 try {
-    # Versions- und Host-Infos
     $pwshVersion = $PSVersionTable.PSVersion.ToString()
     $safeVersion = $pwshVersion -replace '\.','_'
     $hostName = $Host.Name
 
-    # Exe-Pfad und Dateiversion
     try {
         $exePath = (Get-Process -Id $PID -ErrorAction Stop).Path
         $exeFileVersion = (Get-Item -LiteralPath $exePath -ErrorAction Stop).VersionInfo.FileVersion
@@ -38,34 +40,26 @@ try {
         $exeFileVersion = $null
     }
 
-    # Profile-Objekt (alle Pfade)
     $profiles = $PROFILE | Select-Object *
 
-    # Prüfen ob Preview als Appx/MSIX installiert ist
     $appx = Get-AppxPackage -Name *PowerShellPreview* -ErrorAction SilentlyContinue
     $isAppxPreview = $null -ne $appx
 
-    # Ausgabe-Pfad (Home-Verzeichnis)
     $outDir = $HOME
     if (-not (Test-Path -Path $outDir)) {
         New-Item -ItemType Directory -Path $outDir -Force | Out-Null
     }
     $outFile = Join-Path -Path $outDir -ChildPath ("local-{0}.profile-objects.md" -f $safeVersion)
-    #
-    # $isDevShell = [string]::IsNullOrEmpty($env:VSAPPIDNAME) -eq $false -or $env:DeveloperCommandPrompt -eq "1"
-    #
-    # Prüft, ob IRGENDEINE wichtige Visual Studio Variable existiert, weil Microsoft nicht so konform arbeitet. 
-    #  Das war ürsprünglich dazu da, um die Informationen abzufangen: 
-    #  Get-ChildItem Env:\ | Where-Object { $_.Name -like "*VS*" -or $_.Name -like "*DEV*" }
-    #
-    #
-    $isDevShell =[string]::IsNullOrEmpty($env:VSINSTALLDIR) -eq $false -or 
-                 [string]::IsNullOrEmpty($env:VSAPPIDNAME) -eq $false -or $env:DeveloperCommandPrompt -eq "1" -or
-                ([string]::IsNullOrEmpty($env:VSINSTALLDIR) -eq $false -and (Test-Path (Join-Path $env:VSINSTALLDIR "VC\vcpkg\vcpkg.exe"))) -or
-                 [string]::IsNullOrEmpty($env:CONAN_HOME) -eq $false -or 
-                        (Get-ChildItem Env:\ -Name -Filter "CONAN_*").Count -gt 0
-    #
-    # Payload zusammenstellen
+    
+    $isDevShell = (
+        [string]::IsNullOrEmpty($env:VSINSTALLDIR) -eq $false -or 
+        [string]::IsNullOrEmpty($env:VSAPPIDNAME) -eq $false -or 
+        $env:DeveloperCommandPrompt -eq "1" -or
+        (-not [string]::IsNullOrEmpty($env:VSINSTALLDIR) -and (Test-Path (Join-Path $env:VSINSTALLDIR "VC\vcpkg\vcpkg.exe"))) -or
+        [string]::IsNullOrEmpty($env:CONAN_HOME) -eq $false -or 
+        (Get-ChildItem Env:\ -Name -Filter "CONAN_*").Count -gt 0
+    )
+
     $payload = [PSCustomObject]@{
         SavedAt        = (Get-Date).ToString('o')
         PwshVersion    = $pwshVersion
@@ -74,29 +68,28 @@ try {
         ExePath        = $exePath
         ExeFileVersion = $exeFileVersion
         IsAppxPreview  = $isAppxPreview
-        AppxPackage    = if ($isAppxPreview) { $appx | Select-Object Name, PackageFullName, InstallLocation } else { $null }
-    # Neu: Befehlszeile eintragen, wenn es eine Dev-Shell ist
-        CommandLine    = if ($isDevShell) { [Environment]::CommandLine } else { $null }
+        AppxPackage    = (if ($isAppxPreview) { $appx | Select-Object Name, PackageFullName, InstallLocation } else { $null })
+        CommandLine    = (if ($isDevShell) { [Environment]::CommandLine } else { $null })
         Profiles       = $profiles
     }
-    #
-    # Markdown erzeugen (Header + JSON-Block)
+
     $jsonBlock = $payload | ConvertTo-Json -Depth 6
+    
     $markdown = @"
-# Profile objects for pwsh $pwshVersion
-**SavedAt:** $($payload.SavedAt) 
-**ExePath:** $($payload.ExePath) 
-**ExeFileVersion:** $($payload.ExeFileVersion) 
-**HostName:** $($payload.HostName)
-**IsAppxPreview:** $($payload.IsAppxPreview)$(if ($payload.CommandLine) { "`n**CommandLine:** " + $payload.CommandLine })
+# Profile objects for pwsh `\$pwshVersion
+**SavedAt:** (payload.SavedAt) 
+**ExePath:** (payload.ExePath) 
+**ExeFileVersion:** (payload.ExeFileVersion) 
+**HostName:** (payload.HostName)
+**IsAppxPreview:** (payload.IsAppxPreview)(if (payload.CommandLine) { "`n**CommandLine:** " + $payload.CommandLine })
 ```json
-\$jsonBlock
+`\$jsonBlock
 ```
 "@
-    # Behebt den 'assigned but never used' Fehler: Schreibt die Datei ins Home-Verzeichnis
+    
     $markdown | Set-Content -Path $outFile -Encoding utf8
-    Write-Host "Datei erfolgreich erstellt unter: $outFile" -ForegroundColor Green
+    Write-Host "File generated successfully at: $outFile" -ForegroundColor Green
 }
 catch {
-    Write-Error "Fehler beim Ausführen des Skripts: $_"
+    Write-Error "An error occurred while executing the script: $_"
 }
