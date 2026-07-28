@@ -29,8 +29,8 @@ param (
 $Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
 $ScriptDir  = $PSScriptRoot
-$LogPath    = Join-Path $ScriptDir "build_log.txt"
-$JsonPath   = Join-Path $ScriptDir "build_report.json"
+$LogPath    = Join-Path $ScriptDir "build_log-2026.txt"
+$JsonPath   = Join-Path $ScriptDir "build_report-2026.json"
 
 # 1. DYNAMISCHE ERMITTLUNG DER GLOBALEN .NET INSTALLATION
 $sdkRegistry = Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP" -ErrorAction SilentlyContinue

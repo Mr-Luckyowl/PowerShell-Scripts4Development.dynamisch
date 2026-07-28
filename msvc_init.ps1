@@ -21,7 +21,7 @@
     Contact for licensing inquiries: franjo_kiel [at] web [dot] de
     For further details, see the files: BITTE_Lesen.md and LICENSE.md
 .AUTHOR
-    https://github.com
+    https://github.com/Mr-Luckyowl
 #>
 
 $ErrorActionPreference = 'Stop'
