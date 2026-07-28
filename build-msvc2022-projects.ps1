@@ -32,19 +32,20 @@ $ScriptDir  = $PSScriptRoot
 $LogPath    = Join-Path $ScriptDir "build_log.txt"
 $JsonPath   = Join-Path $ScriptDir "build_report.json"
 
-# 1. DYNAMISCHE ERMITTLUNG DER GLOBALEN .NET INSTALLATION
-$sdkRegistry = Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP" -ErrorAction SilentlyContinue
+# 1. DYNAMISCHE ERMITTLUNG DER GLOBALEN .NET INSTALLATION (ROBUST)
 $DotNetRoot = "C:\Program Files\dotnet"
-if (-not (Test-Path $sdkRegistry)) {
+
+if (-not (Test-Path (Join-Path $DotNetRoot "dotnet.exe"))) {
     $envDotNet = Get-Command dotnet -ErrorAction SilentlyContinue
     if ($envDotNet) {
         $DotNetRoot = Split-Path (Split-Path $envDotNet.Path -Parent) -Parent
     }
 }
+$DotNetRoot = $DotNetRoot.TrimEnd('\')
 
 $GlobalDotNet = Join-Path $DotNetRoot "dotnet.exe"
 if (-not (Test-Path $GlobalDotNet)) {
-    Write-Error "CRITICAL ERROR: Global .NET SDK path could not be resolved!"
+    Write-Error "CRITICAL ERROR: Global .NET SDK path could not be resolved! Checked: $GlobalDotNet"
     $Stopwatch.Stop()
     Exit
 }
@@ -141,7 +142,7 @@ if (Test-Path $LogPath) {
    }   
 }
 
-# Generiert den dynamischen Report-Inhalt
+
 $ReportObject = [pscustomobject]@{
    Timestamp       = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
    Project         = "OpenConsole.slnx"

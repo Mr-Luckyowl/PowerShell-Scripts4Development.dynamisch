@@ -32,19 +32,20 @@ $ScriptDir  = $PSScriptRoot
 $LogPath    = Join-Path $ScriptDir "build_log-2026.txt"
 $JsonPath   = Join-Path $ScriptDir "build_report-2026.json"
 
-# 1. DYNAMISCHE ERMITTLUNG DER GLOBALEN .NET INSTALLATION
-$sdkRegistry = Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP" -ErrorAction SilentlyContinue
+# 1. DYNAMISCHE ERMITTLUNG DER GLOBALEN .NET INSTALLATION (ROBUST)
 $DotNetRoot = "C:\Program Files\dotnet"
-if (-not (Test-Path $sdkRegistry)) {
+
+if (-not (Test-Path (Join-Path $DotNetRoot "dotnet.exe"))) {
     $envDotNet = Get-Command dotnet -ErrorAction SilentlyContinue
     if ($envDotNet) {
         $DotNetRoot = Split-Path (Split-Path $envDotNet.Path -Parent) -Parent
     }
 }
+$DotNetRoot = $DotNetRoot.TrimEnd('\')
 
 $GlobalDotNet = Join-Path $DotNetRoot "dotnet.exe"
 if (-not (Test-Path $GlobalDotNet)) {
-    Write-Error "CRITICAL ERROR: Global .NET SDK path could not be resolved!"
+    Write-Error "CRITICAL ERROR: Global .NET SDK path could not be resolved! Checked: $GlobalDotNet"
     $Stopwatch.Stop()
     Exit
 }
@@ -78,10 +79,10 @@ if (-not (Test-Path $vswhere)) {
     Exit
 }
 
-# Erzwingt die Suche im Versionsbereich 18...19 von Visual Studio 2026
-$vsInstallPath = & $vswhere -version '[18.0,19.0)' -latest -property installationPath
+# Erzwingt die Suche im Versionsbereich 17.x von Visual Studio 2022
+$vsInstallPath = & $vswhere -version '[17.0,18.0)' -latest -property installationPath
 if (-not $vsInstallPath) {
-    Write-Error "CRITICAL ERROR: Visual Studio 2026 installation was not detected on this system!"
+    Write-Error "CRITICAL ERROR: Visual Studio 2022 installation was not detected on this system!"
     $Stopwatch.Stop()
     Exit
 }
@@ -141,14 +142,14 @@ if (Test-Path $LogPath) {
    }   
 }
 
-# Generiert den dynamischen Report-Inhalt
+
 $ReportObject = [pscustomobject]@{
    Timestamp       = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
    Project         = "OpenConsole.slnx"
    Configuration   = "Release"
    Platform        = "x64"
    EnforcedDotNet  = $SdkVersion
-   CompilerEngine  = "Visual Studio 2026"
+   CompilerEngine  = "Visual Studio 2022"
    Duration        = "$($ElapsedTime.Minutes)m $($ElapsedTime.Seconds)s"
    Status          = if ($Errors.Count -eq 0) { "Success" } else { "Failed" }
    ErrorCount      = $Errors.Count
@@ -163,7 +164,7 @@ Set-Content -Path $JsonPath -Value $JsonString -Encoding utf8 -Force
 # 7. CONSOLE DASHBOARD OUTPUT
 Write-Host "----------------------------------------" -ForegroundColor Gray
 Write-Host "Prozess beendet!" -ForegroundColor Green
-Write-Host "Engine: Visual Studio 2026" -ForegroundColor Gray
+Write-Host "Engine: Visual Studio 2022" -ForegroundColor Gray
 Write-Host "Erzwungene Version: .NET $SdkVersion" -ForegroundColor Cyan
 Write-Host "Dauer: $($ElapsedTime.Minutes) Minuten, $($ElapsedTime.Seconds) Sekunden" -ForegroundColor Yellow
 Write-Host "JSON-Report generiert: $JsonPath" -ForegroundColor Magenta
