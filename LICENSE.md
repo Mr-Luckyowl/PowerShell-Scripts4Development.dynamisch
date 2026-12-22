@@ -4,7 +4,7 @@ Dieses Projekt steht unter der Business Source License 1.1 (BSL 1.1).
 - Die Nutzung für private Zwecke, Entwicklung, Tests und Bildungszwecke ist komplett KOSTENLOS.
 - Die Nutzung in produktiven kommerziellen Umgebungen (Unternehmen im Echtbetrieb) ist NICHT gestattet.
 - Unternehmen und Firmen müssen vor der produktiven Nutzung eine kostenpflichtige kommerzielle Lizenz erwerben.
-- Kontakt für Lizenzanfragen: franjo_kiel [at] web [dot] de 
+- Kontakt für Lizenzanfragen: [73189555+Mr-Luckyowl@users.noreply.github.com]
 
 - Nach dem Ablaufdatum (22.07.2037) geht diese Software automatisch in eine freie Open-Source-Lizenz über.
 
@@ -19,7 +19,7 @@ Dieses Projekt steht unter der Business Source License 1.1 (BSL 1.1).
 > - Use for private, development, testing, and educational purposes is completely FREE of charge.
 > - Use in productive commercial environments (production use / live business operations) is strictly PROHIBITED.
 > - Entities, corporations, and commercial firms must acquire a commercial license prior to any production use.
-> - Licensing inquiries: [franjo_kiel [at] web [dot] de]
+> - Licensing inquiries: [73189555+Mr-Luckyowl@users.noreply.github.com]
 
 ---
 

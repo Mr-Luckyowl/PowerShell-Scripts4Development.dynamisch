@@ -53,8 +53,9 @@ This repository is multi-licensed under the Business Source License 1.1 (BSL 1.1
 Unauthorized commercial deployment or code ingestion into corporate build infrastructures prior to the Change Date constitutes immediate copyright infringement under German and European Union law.
 
 ### Licensing Contact:
-* **GitHub:** https://github.com
-* **Inquiries:** franjo_kiel [at] web [dot] de
+* **GitHub:** https://github.com/Mr-Luckyowl
+
+* **Inquiries:** [73189555+Mr-Luckyowl@users.noreply.github.com]
 
 ---
 
@@ -94,8 +95,13 @@ This patch completely eliminates the Microsoft batch script overhead and injects
 ## ⚙️ Quick Installation
 
 ### 1. Configure the Script
+## Changes done, pls see:
+#  Overall_wahtisIt.md and Announcement.md for detailed documentation
+# 
 Make sure `msvc_init.ps1` is located in your desired scripts folder, for example:
-`C:\Users\YOUR_USERNAME\Documents\PowerShell\msvc-inits\msvc_init.ps1`
+`C:\Users\%USERNAME%\Documents\PowerShell\msvc-inits\msvc_init.ps1`
+`C:\Users\%USERNAME%\Documents\PowerShell\Microsoft.PowerShell_profile.ps1`
+`C:\Users\%USERNAME%\Documents\PowerShell\profile.ps1`
 
 ### 2. Redirect Visual Studio Start Menu Shortcuts
 1. Search your Windows Start Menu for **"Developer PowerShell for VS 2022"** (or 2026).
@@ -104,7 +110,7 @@ Make sure `msvc_init.ps1` is located in your desired scripts folder, for example
 4. Overwrite the **Target (Ziel)** field completely with this line:
    ```text
     PLEASE use instead pwsh 7.x !
-   C:\WINDOWS\system32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File "C:\Users\YOUR_USERNAME\Documents\PowerShell\msvc-inits\msvc_init.ps1"
+   C:\WINDOWS\system32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File "C:\Users\%USERNAME%\Documents\PowerShell\msvc-inits\msvc_init.ps1"
    ```
 
 ### 3. Inject into VS Code (`settings.json`)
@@ -116,7 +122,7 @@ Open your VS Code `settings.json` file and append the profile directly before th
             "args": [
                 "-NoExit",
                 "-ExecutionPolicy", "Bypass",
-                "-File", "C:\\Users\\YOUR_USERNAME\\Documents\\PowerShell\\msvc-inits\\msvc_init.ps1"
+                "-File", "C:\\Users\\%USERNAME%\\Documents\\PowerShell\\msvc-inits\\msvc_init.ps1"
             ],
             "icon": "terminal-powershell"
         }
@@ -144,7 +150,7 @@ Any commercial, corporate, or institutional use without verified payment or expl
 ### 💳 How to Pay
 Please activate your sponsorship via **GitHub Sponsors** on this repository or reach out directly to the author for a professional corporate invoice:
 * **Developer Profile:** [https://github.com/Mr-Luckyowl](https://github.com/Mr-Luckyowl)
-* **Inquiries:** `franjo_kiel [at] web [dot] de`
+* **Inquiries:** [73189555+Mr-Luckyowl@users.noreply.github.com]
 
 ---
 

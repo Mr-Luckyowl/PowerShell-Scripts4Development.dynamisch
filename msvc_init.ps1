@@ -1,158 +1,237 @@
-<#
-.SYNOPSIS
-    FJF.DYNAMIC.ENGINE // MSVC INTELLIGENCE CORE (VS 2022 & VS 2026)
-.DESCRIPTION
-    Ermittelt laufende pwsh-Infos, umgeht die fehlerhafte VsDevCmd.bat vollständig
-    und injiziert die korrekten MSVC- und SDK-Umgebungsvariablen live via vswhere.exe.
-.EXAMPLE
-    C:\WINDOWS\system32\WindowsPowerShell\v1.0\powershell.exe -NoExit -ExecutionPolicy Bypass -File ".\msvc_init.ps1"
-.NOTES 
-    Dieses Projekt steht unter der Business Source License 1.1 (BSL 1.1).
-    Nutzung in Firmenumgebungen, staatlichen Stellen, Behörden sowie deren 
-    EDV-Abteilungen (Commercial & Public Sector Use) ist strikt kostenpflichtig!
-    Kontakt für Lizenzanfragen: franjo_kiel [at] web [dot] de
-    Alles Weitere in den Dateien: BITTE_Lesen.md und LICENSE.md
+[CmdletBinding()]
+param(
+    [ValidateSet('2022', '2026')]
+    [string]$VsVersion,
 
-    ----------------------------------------------------------------------------------
+    [ValidateSet('x64', 'x86')]
+    [string]$Arch,
 
-    This project is licensed under the Business Source License 1.1 (BSL 1.1).
-    Use in corporate environments, government agencies, public authorities, and their
-    IT departments (Commercial & Public Sector Use) is strictly subject to a fee!
-    Contact for licensing inquiries: franjo_kiel [at] web [dot] de
-    For further details, see the files: BITTE_Lesen.md and LICENSE.md
-.AUTHOR
-    https://github.com/Mr-Luckyowl
-#>
+    [string]$SdkVersion,
+
+    [switch]$Latest,
+
+    [switch]$NoClear
+)
 
 $ErrorActionPreference = 'Stop'
 
-Clear-Host
-Write-Host "=====================================================================" -ForegroundColor DarkGray
+if (-not $NoClear) { Clear-Host }
+Write-Host "=====================================================================" -ForegroundColor Yellow
 Write-Host " FJF.UDDS // ARCHITECTURE & ENGINE SELECTOR" -ForegroundColor Cyan
-Write-Host "=====================================================================" -ForegroundColor DarkGray
+Write-Host "=====================================================================" -ForegroundColor Yellow
 
-# 1. INTERAKTIVE SELEKTION (VERSION)
-Write-Host "`n[STEP 1] Wähle MSVC Compiler-Version:" -ForegroundColor White
-Write-Host "  1 -> Visual Studio 2022 (v143)" -ForegroundColor Yellow
-Write-Host "  2 -> Visual Studio 2026 (v145)" -ForegroundColor Yellow
-$vsChoice = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').Character
-
-# 2. COMPILER-DISCOVERY VIA MS-VSWHERE (REGISTRY-FREE & ALLGEMEINGÜLTIG)
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 
-if (-not (Test-Path $vswhere)) {
+if (-not (Test-Path -LiteralPath $vswhere -PathType Leaf)) {
     Write-Host "`n[ERROR] Microsoft vswhere.exe wurde nicht gefunden! Installer korrupt?" -ForegroundColor Red
     return
 }
 
-# Live-Scan der exakten Installationspfade unabhängig vom Laufwerk (Unterstützt C:\, E:\, etc.)
-if ($vsChoice -eq '2') {
-    $vsInstallPath = & $vswhere -version '[18.0,19.0)' -property installationPath
-    $vsName = 'MSVC 2026 (v145)'
-    $vsVersionFilter = '[18.0,19.0)'
+$vsCandidates = @(
+    @{ Key = '2022'; Name = 'MSVC 2022 (v143)'; Filter = '[17.0,18.0)' },
+    @{ Key = '2026'; Name = 'MSVC 2026 (v145)'; Filter = '[18.0,19.0)' }
+)
+
+$installedVS = @()
+foreach ($cand in $vsCandidates) {
+    $path = & $vswhere -version $cand.Filter -latest -property installationPath | Select-Object -First 1
+    if ($path -and (Test-Path -LiteralPath (Join-Path $path "VC\Tools\MSVC"))) {
+        $installedVS += [PSCustomObject]@{
+            Key    = $cand.Key
+            Name   = $cand.Name
+            Filter = $cand.Filter
+            Path   = $path
+        }
+    }
+}
+
+if ($installedVS.Count -eq 0) {
+    Write-Host "`n[ERROR] Keine unterstützte Visual Studio C++ Installation (2022/2026) gefunden!" -ForegroundColor Red
+    return
+}
+
+# VS-Auswahl auflösen (Parameter -> Latest -> Auto-Single -> Interaktiv)
+$selectedVS = $null
+if ($VsVersion) {
+    $selectedVS = $installedVS | Where-Object { $_.Key -eq $VsVersion } | Select-Object -First 1
+    if (-not $selectedVS) {
+        Write-Host "`n[ERROR] Angeforderte Version Visual Studio $VsVersion wurde nicht gefunden!" -ForegroundColor Red
+        return
+    }
+} elseif ($Latest) {
+    $selectedVS = $installedVS[-1]
+} elseif ($installedVS.Count -eq 1) {
+    $selectedVS = $installedVS[0]
+    Write-Host "`n[STEP 1] Compiler automatisch erkannt: $($selectedVS.Name)" -ForegroundColor Green
 } else {
-    $vsInstallPath = & $vswhere -version '[17.0,18.0)' -property installationPath
-    $vsName = 'MSVC 2022 (v143)'
-    $vsVersionFilter = '[17.0,18.0)'
+    Write-Host "`n[STEP 1] Wähle MSVC Compiler-Version:" -ForegroundColor White
+    for ($i = 0; $i -lt $installedVS.Count; $i++) {
+        Write-Host ("  {0} -> {1}" -f ($i + 1), $installedVS[$i].Name) -ForegroundColor Yellow
+    }
+    $validVsKeys = 1..$installedVS.Count | ForEach-Object { [string]$_ }
+    do {
+        $vsChoice = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').Character
+    } while ($vsChoice -notin $validVsKeys)
+
+    $selectedVS = $installedVS[[int][string]$vsChoice - 1]
 }
 
-if (-not $vsInstallPath) {
-    Write-Host "`n[ERROR] $vsName wurde auf diesem System nicht gefunden!" -ForegroundColor Red
-    return
+$vsInstallPath   = $selectedVS.Path
+$vsName          = $selectedVS.Name
+$vsVersionFilter = $selectedVS.Filter
+
+# 2. ARCHITEKTUR-SELEKTION (Parameter -> Latest -> Interaktiv)
+if ($Arch) {
+    $targetArch = $Arch.ToLower()
+} elseif ($Latest) {
+    $targetArch = 'x64'
+} else {
+    Write-Host "`n[STEP 2] Wähle Ziel-Architektur für $vsName :" -ForegroundColor White
+    Write-Host "  1 -> x64 (Native 64-Bit Compiler)" -ForegroundColor Yellow
+    Write-Host "  2 -> x86 (Cross-Compiler Hostx64\x86)" -ForegroundColor Yellow
+    do {
+        $archChoice = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').Character
+    } while ($archChoice -notin '1', '2')
+
+    $targetArch = if ($archChoice -eq '2') { 'x86' } else { 'x64' }
 }
 
-# 3. INTERAKTIVE SELEKTION (ARCHITEKTUR)
-# BEHOBEN: Syntaxfehler bei der String-Ausgabe behoben
-Write-Host "`n[STEP 2] Wähle Ziel-Architektur für $vsName :" -ForegroundColor White
-Write-Host "  1 -> x64 (Native 64-Bit Compiler)" -ForegroundColor Yellow
-Write-Host "  2 -> x86 (Cross-Compiler Hostx64\x86)" -ForegroundColor Yellow
-$archChoice = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').Character
+$hostArch = if ($targetArch -eq 'x86') { 'Hostx64\x86' } else { 'Hostx64\x64' }
 
-$arch = if ($archChoice -eq '2') { 'x86' } else { 'x64' }
-$hostArch = if ($archChoice -eq '2') { 'Hostx64\x86' } else { 'Hostx64\x64' }
-
-# 4. AUTOMATISCHE DISCOVERY (SDK & COMPILER REVISION)
+# 3. AUTOMATISCHE DISCOVERY (SDK & COMPILER REVISION)
 $msvcRoot = Join-Path $vsInstallPath "VC\Tools\MSVC"
-if (-not (Test-Path $msvcRoot)) {
-    Write-Host "`n[ERROR] MSVC Tools-Verzeichnis nicht gefunden unter: $msvcRoot" -ForegroundColor Red
-    return
-}
-$v = (Get-ChildItem $msvcRoot | Sort-Object Name -Descending | Select-Object -First 1).Name
+$v = (Get-ChildItem $msvcRoot | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1).Name
 $vsPath = Join-Path $msvcRoot $v
 
-# BEHOBEN: Windows SDK Pfad dynamisch aus der Registry auslesen statt C:\ aufzuzwingen
 $sdkRegistry = Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots" -ErrorAction SilentlyContinue
 if (-not $sdkRegistry.KitsRoot10) {
     Write-Host "`n[ERROR] Windows 10/11 SDK Pfad konnte nicht in der Registry ermittelt werden!" -ForegroundColor Red
     return
 }
-$sdkFolder = Join-Path $sdkRegistry.KitsRoot10 "Include\"
+$kitsRoot  = $sdkRegistry.KitsRoot10
+$sdkFolder = Join-Path $kitsRoot "Include"
 
-if (-not (Test-Path $sdkFolder)) {
+if (-not (Test-Path -LiteralPath $sdkFolder)) {
     Write-Host "`n[ERROR] Windows 10/11 SDK Include-Verzeichnis existiert nicht!" -ForegroundColor Red
     return
 }
-$sdkList = Get-ChildItem $sdkFolder | Where-Object { $_.Name -like '10.*' } | Sort-Object Name -Descending
 
-Write-Host "`n[STEP 3] Verfügbare Windows SDKs erkannt. Wähle Target:" -ForegroundColor White
-for ($i = 0; $i -lt $sdkList.Count; $i++) {
-    Write-Host ("  {0} -> Windows SDK {1}" -f ($i + 1), $sdkList[$i].Name) -ForegroundColor Yellow
+$sdkList = @(Get-ChildItem $sdkFolder | Where-Object { $_.Name -like '10.*' } | Sort-Object { [version]$_.Name } -Descending)
+
+if ($sdkList.Count -eq 0) {
+    Write-Host "`n[ERROR] Keine Windows 10/11 SDK-Versionen unter $sdkFolder gefunden!" -ForegroundColor Red
+    return
 }
-$sdkChoice = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').Character
 
-$sdkIndex = -1
-$isNumber = [int]::TryParse([string]$sdkChoice, [ref]$sdkIndex)
-$sdkIndex = $sdkIndex - 1
+# SDK-Auswahl auflösen (Parameter -> Latest -> Auto-Single -> Interaktiv)
+$sdk = $null
+if ($SdkVersion) {
+    $matchedSdk = $sdkList | Where-Object { $_.Name -eq $SdkVersion } | Select-Object -First 1
+    if (-not $matchedSdk) {
+        Write-Host "`n[ERROR] Angefordertes Windows SDK '$SdkVersion' ist nicht installiert!" -ForegroundColor Red
+        return
+    }
+    $sdk = $matchedSdk.Name
+} elseif ($Latest -or $sdkList.Count -eq 1) {
+    $sdk = $sdkList[0].Name
+    if (-not $Latest) {
+        Write-Host "`n[STEP 3] Windows SDK automatisch erkannt: $sdk" -ForegroundColor Green
+    }
+} else {
+    Write-Host "`n[STEP 3] Verfügbare Windows SDKs erkannt. Wähle Target:" -ForegroundColor White
+    for ($i = 0; $i -lt $sdkList.Count; $i++) {
+        Write-Host ("  {0} -> Windows SDK {1}" -f ($i + 1), $sdkList[$i].Name) -ForegroundColor Yellow
+    }
 
-# BEHOBEN: Verhindert Array-Injektion bei fehlerhafter Eingabe (wählt bei Fehler strikt das erste/neueste Element)
-$sdk = if ($isNumber -and $sdkIndex -ge 0 -and $sdkIndex -lt $sdkList.Count) { $sdkList[$sdkIndex].Name } else { $sdkList[0].Name }
+    if ($sdkList.Count -le 9) {
+        $validSdkKeys = 1..$sdkList.Count | ForEach-Object { [string]$_ }
+        do {
+            $sdkChoice = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown').Character
+        } while ($sdkChoice -notin $validSdkKeys)
+        $sdk = $sdkList[[int][string]$sdkChoice - 1].Name
+    } else {
+        do {
+            $rawInput = Read-Host "  Nummer eingeben (1-$($sdkList.Count), Enter = 1)"
+            if ([string]::IsNullOrWhiteSpace($rawInput)) {
+                $sdkNum = 1
+                break
+            }
+            $parsed = 0
+            $ok = [int]::TryParse($rawInput, [ref]$parsed) -and $parsed -ge 1 -and $parsed -le $sdkList.Count
+            if ($ok) { $sdkNum = $parsed }
+        } while (-not $ok)
+        $sdk = $sdkList[$sdkNum - 1].Name
+    }
+}
 
-# DYNAMISCHE MSBUILD-ERMITTLUNG: Findet msbuild.exe live auf jedem Laufwerk passend zur VS-Wahl
-$msbuildBin = & $vswhere -version $vsVersionFilter -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+# DYNAMISCHE MSBUILD-ERMITTLUNG
+$msbuildBin  = & $vswhere -version $vsVersionFilter -latest -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
 $msbuildPath = if ($msbuildBin) { Split-Path $msbuildBin -Parent } else { Join-Path $vsInstallPath "MSBuild\Current\Bin" }
 
-# 5. INJEKTION DER UMGEBUNGSVARIABLEN (DYNAMIC MATRIX)
-# NEU: $msbuildPath wurde hier erfolgreich in den PATH integriert
-$env:PATH = "$vsPath\bin\$hostArch;$msbuildPath;$($sdkRegistry.KitsRoot10)bin\$sdk\$arch;" + $env:PATH
+# 4. DYNAMISCHE VCPKG-DISCOVERY (Standalone hat Vorrang vor VS-Bundled)
+$cmdVcpkg     = Get-Command "vcpkg.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+$cmdVcpkgRoot = if ($cmdVcpkg) { Split-Path $cmdVcpkg.Source -Parent } else { $null }
 
-$env:INCLUDE = "$vsPath\include;" +
-               "$($sdkRegistry.KitsRoot10)Include\$sdk\ucrt;" +
-               "$($sdkRegistry.KitsRoot10)Include\$sdk\um;" +
-               "$($sdkRegistry.KitsRoot10)Include\$sdk\shared;"
+$vcpkgSearchPaths = @(
+    $env:VCPKG_ROOT,
+    $cmdVcpkgRoot,
+    (Join-Path "$env:SystemDrive\" "vcpkg"),
+    "D:\vcpkg",
+    (Join-Path "$env:SystemDrive\" "Dev\vcpkg"),
+    "D:\Dev\vcpkg",
+    (Join-Path $HOME "vcpkg"),
+    (Join-Path $HOME "source\vcpkg"),
+    # Letzter Fallback: das mit VS gebündelte vcpkg (nur wenn kein Standalone existiert)
+    (Join-Path $vsInstallPath "VC\vcpkg")
+) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique
 
-$env:LIB = "$vsPath\lib\$arch;" +
-           "$($sdkRegistry.KitsRoot10)Lib\$sdk\ucrt\$arch;" +
-           "$($sdkRegistry.KitsRoot10)Lib\$sdk\um\$arch;"
-
-# 6. HIGH-FINESSE STATUS DASHBOARD
-Clear-Host
-Write-Host "=====================================================================" -ForegroundColor DarkGray
-Write-Host " >>> FJF.UDDS MATRIX ENGINE DEPLOYED COMPLIANT <<<" -ForegroundColor Green
-Write-Host "=====================================================================" -ForegroundColor DarkGray
-Write-Host ("   ENGINE:    {0} ({1})" -f $vsName, $v) -ForegroundColor Gray
-Write-Host ("   ARCH:      {0} (via {1})" -f $arch.ToUpper(), $hostArch) -ForegroundColor Gray
-Write-Host ("   WIN SDK:   {0}" -f $sdk) -ForegroundColor Gray
-Write-Host "=====================================================================" -ForegroundColor DarkGray
-
-# 7. WORKSPACE LOCATION (Dynamische Kaskade für maximale Allgemeingültigkeit)
-$targetWorkspace = $null
-
-# Priorität 1: Ein 'Dev'-Ordner auf dem aktuellen Systemlaufwerk (z. B. C:\Dev)
-$systemDev = Join-Path (Split-Path $env:SystemDrive -Qualifier) "Dev"
-# Priorität 2: Festes Entwickler-Verzeichnis auf D:\Dev
-$dDev = "D:\Dev"
-# Priorität 3: Standard Benutzer-Repository
-$userRepos = Join-Path $env:USERPROFILE "source\repos"
-
-if (Test-Path $systemDev) {
-    $targetWorkspace = $systemDev
-} elseif (Test-Path $dDev) {
-    $targetWorkspace = $dDev
-} elseif (Test-Path $userRepos) {
-    $targetWorkspace = $userRepos
+$vcpkgRoot = $null
+foreach ($vp in $vcpkgSearchPaths) {
+    if (Test-Path -LiteralPath (Join-Path $vp "vcpkg.exe") -PathType Leaf) {
+        $vcpkgRoot = $vp
+        break
+    }
 }
 
-# Falls einer der Ordner existiert, dorthin wechseln
+# 5. INJEKTION DER UMGEBUNGSVARIABLEN (DYNAMIC MATRIX)
+$env:Platform = $targetArch
+
+$sdkBinPath = Join-Path $kitsRoot "bin\$sdk\$targetArch"
+$newPaths   = @("$vsPath\bin\$hostArch", $msbuildPath, $sdkBinPath)
+
+if ($vcpkgRoot) {
+    $env:VCPKG_ROOT               = $vcpkgRoot
+    $env:VCPKG_DEFAULT_TRIPLET    = "$targetArch-windows"
+    $env:VCPKG_VISUAL_STUDIO_PATH = $vsInstallPath
+    $newPaths += $vcpkgRoot
+}
+
+$env:PATH = ($newPaths -join ';') + ';' + $env:PATH
+
+$sdkIncBase  = Join-Path $kitsRoot "Include\$sdk"
+$env:INCLUDE = "$vsPath\include;$sdkIncBase\ucrt;$sdkIncBase\um;$sdkIncBase\shared;$sdkIncBase\winrt;$sdkIncBase\cppwinrt;"
+
+$sdkLibBase = Join-Path $kitsRoot "Lib\$sdk"
+$env:LIB    = "$vsPath\lib\$targetArch;$sdkLibBase\ucrt\$targetArch;$sdkLibBase\um\$targetArch;"
+
+# 6. HIGH-FINESSE STATUS DASHBOARD
+if (-not $NoClear) { Clear-Host }
+Write-Host "=====================================================================" -ForegroundColor Yellow
+Write-Host " >>> FJF.UDDS MATRIX ENGINE DEPLOYED COMPLIANT <<<" -ForegroundColor Green
+Write-Host "=====================================================================" -ForegroundColor Yellow
+Write-Host ("   ENGINE:    {0} ({1})" -f $vsName, $v) -ForegroundColor Gray
+Write-Host ("   ARCH:      {0} (via {1})" -f $targetArch.ToUpper(), $hostArch) -ForegroundColor Gray
+Write-Host ("   WIN SDK:   {0}" -f $sdk) -ForegroundColor Gray
+if ($vcpkgRoot) {
+Write-Host ("   VCPKG:     {0} [Triplet: {1}]" -f $vcpkgRoot, $env:VCPKG_DEFAULT_TRIPLET) -ForegroundColor Gray
+} else {
+Write-Host "   VCPKG:     Nicht gefunden (optional)" -ForegroundColor Yellow
+}
+Write-Host "=====================================================================" -ForegroundColor Yellow
+$systemDev = Join-Path "$env:SystemDrive\" "Dev"
+$dDev      = "D:\Dev"
+$userRepos = Join-Path $env:USERPROFILE "source\repos"
+$targetWorkspace = @($systemDev, $dDev, $userRepos) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if ($targetWorkspace) {
-    Set-Location $targetWorkspace
+Set-Location $targetWorkspace
 }
