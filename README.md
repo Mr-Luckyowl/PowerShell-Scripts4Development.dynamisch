@@ -103,6 +103,9 @@ Make sure `msvc_init.ps1` is located in your desired scripts folder, for example
 `C:\Users\%USERNAME%\Documents\PowerShell\Microsoft.PowerShell_profile.ps1`
 `C:\Users\%USERNAME%\Documents\PowerShell\profile.ps1`
 
+![PowerShell Konfiguration](./images/HowToUse_PowerShell_And_Config_USERNAME.png)
+
+
 ### 2. Redirect Visual Studio Start Menu Shortcuts
 1. Search your Windows Start Menu for **"Developer PowerShell for VS 2022"** (or 2026).
 2. Right-click ➔ **Open file location**.
@@ -129,9 +132,11 @@ Open your VS Code `settings.json` file and append the profile directly before th
     },
     "terminal.integrated.defaultProfile.windows": "FJF MSVC Core"
 ```
+![VS Code Integration](./images/Section_Visual_Studio_Code.png)
 
 
 ![Erster Screenshot](images/Developer_PowerShell-without-Microsoft-batch-Nonsense.png)
+
 
 ![Zweiter Screenshot](images/Developer-PowerShell_Insert_to_CLI_SETUP.png)
 
