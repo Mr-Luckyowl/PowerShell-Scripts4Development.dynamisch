@@ -1,1 +1,0 @@
-@("Dev/", "SAR-HELP-Microsoft/") | Out-File -FilePath .gitignore -Encoding utf8 -NoNewline
