@@ -60,7 +60,7 @@ if (-not (Test-Path $SdkBaseDir)) {
 
 $DetectedSdk = Get-ChildItem $SdkBaseDir | 
     Where-Object { $_.PSIsContainer -and $_.Name -like "$TargetDotNetVersion*" } | 
-    Sort-Object Name -Descending | 
+    Sort-Object { [version]($_.Name -replace '-.*','') } -Descending | 
     Select-Object -First 1
 
 if ($null -eq $DetectedSdk) {
@@ -74,8 +74,7 @@ $SdkVersion = $DetectedSdk.Name
 # 3. GEZIELTE VISUAL STUDIO 2022 LOKALISIERUNG VIA VSWHERE
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not (Test-Path $vswhere)) {
-    Write-Error "CRITICAL ERROR: Microsoft vswhere.exe not found! Visual Studio installer corrupt?" -ForegroundColor Red
-    $Stopwatch.Stop()
+    Write-Error "CRITICAL ERROR: Microsoft vswhere.exe not found! Visual Studio installer corrupt?" 
     Exit
 }
 
