@@ -19,7 +19,7 @@
 #>
 
 param (
-    [ValidateSet("6.0", "7.0", "8.0", "9.0", "10.0")]
+    [ValidateSet("6.0", "7.0", "8.0", "9.0", "10.0", "11.0")]
     [string]$TargetDotNetVersion = "9.0"
 )
 
@@ -60,7 +60,7 @@ if (-not (Test-Path $SdkBaseDir)) {
 
 $DetectedSdk = Get-ChildItem $SdkBaseDir | 
     Where-Object { $_.PSIsContainer -and $_.Name -like "$TargetDotNetVersion*" } | 
-    Sort-Object Name -Descending | 
+    Sort-Object { [version]($_.Name -replace '-.*','') } -Descending | 
     Select-Object -First 1
 
 if ($null -eq $DetectedSdk) {
@@ -74,7 +74,7 @@ $SdkVersion = $DetectedSdk.Name
 # 3. GEZIELTE VISUAL STUDIO 2022 LOKALISIERUNG VIA VSWHERE
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not (Test-Path $vswhere)) {
-    Write-Error "CRITICAL ERROR: Microsoft vswhere.exe not found! Visual Studio installer corrupt?" -ForegroundColor Red
+    Write-Error "CRITICAL ERROR: Microsoft vswhere.exe not found! Visual Studio installer corrupt?" 
     $Stopwatch.Stop()
     Exit
 }
@@ -162,10 +162,10 @@ $JsonString = $ReportObject | ConvertTo-Json -Depth 4
 Set-Content -Path $JsonPath -Value $JsonString -Encoding utf8 -Force 
 
 # 7. CONSOLE DASHBOARD OUTPUT
-Write-Host "----------------------------------------" -ForegroundColor Gray
+Write-Host "----------------------------------------" -ForegroundColor Yellow
 Write-Host "Prozess beendet!" -ForegroundColor Green
 Write-Host "Engine: Visual Studio 2022" -ForegroundColor Gray
 Write-Host "Erzwungene Version: .NET $SdkVersion" -ForegroundColor Cyan
-Write-Host "Dauer: $($ElapsedTime.Minutes) Minuten, $($ElapsedTime.Seconds) Sekunden" -ForegroundColor Yellow
+Write-Host "Dauer: $($ElapsedTime.Minutes) Minuten, $($ElapsedTime.Seconds) Sekunden" -ForegroundColor White
 Write-Host "JSON-Report generiert: $JsonPath" -ForegroundColor Magenta
-Write-Host "----------------------------------------" -ForegroundColor Gray
+Write-Host "----------------------------------------" -ForegroundColor Yellow
