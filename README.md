@@ -36,28 +36,6 @@ The pipeline forces maximum throughput by restructuring the execution context be
 
 ---
 
-## Licensing & Liability Terms (BSL 1.1)
-
-This repository is multi-licensed under the Business Source License 1.1 (BSL 1.1).
-
-* **Licensor:** Mr-Luckyowl (FJF.UDDS)
-* **Licensed Work:** FJF.DYNAMIC.ENGINE (including msvc_init.ps1, checkb-OpenConsole.ps1, and build-msvc2022-projects.ps1)
-* **Change Date:** July 22, 2037 (Exactly 11 years from launch)
-* **Change License:** Apache License, Version 2.0 / MIT License
-
-### Additional Use Grant & Fees:
-1. **Private & Educational Use:** 100% FREE of charge for personal testing, development, and benchmarking.
-2. **Small-to-Medium Businesses (up to 100 employees):** Subject to a commercial license fee of $5.00 USD per developer.
-3. **Enterprises, Multinationals, and Public Sector Entities (101+ employees or Government/State-owned IT departments):** Strictly required to purchase a flat-rate Enterprise Commercial License of $1,500,000.00 USD per deployment or infrastructure integration.
-
-Unauthorized commercial deployment or code ingestion into corporate build infrastructures prior to the Change Date constitutes immediate copyright infringement under German and European Union law.
-
-### Licensing Contact:
-* **GitHub:** https://github.com/Mr-Luckyowl
-
-* **Inquiries:** [73189555+Mr-Luckyowl@users.noreply.github.com]
-
----
 
 ## Disclaimer of Warranty
 
@@ -156,6 +134,8 @@ Any commercial, corporate, or institutional use without verified payment or expl
 Please activate your sponsorship via **GitHub Sponsors** on this repository or reach out directly to the author for a professional corporate invoice:
 * **Developer Profile:** [https://github.com/Mr-Luckyowl](https://github.com/Mr-Luckyowl)
 * **Inquiries:** [73189555+Mr-Luckyowl@users.noreply.github.com]
-
+Note:
+Any commercial deployment prior to the Change Date (July 22, 2037) requires a valid commercial agreement.
+For inquiries, custom quotes, or direct negotiations, please contact the author via GitHub or email.
 ---
 
