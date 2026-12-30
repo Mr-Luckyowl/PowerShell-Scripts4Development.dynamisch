@@ -37,6 +37,8 @@ The pipeline forces maximum throughput by restructuring the execution context be
 ---
 
 
+---
+
 ## Disclaimer of Warranty
 
 THIS SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
@@ -123,19 +125,35 @@ Open your VS Code `settings.json` file and append the profile directly before th
 
 ## ⚖️ License & Commercial Pricing
 This project is multi-licensed under the **Business Source License 1.1 (BSL 1.1)**. 
+### Additional Use Grant & Fees:
+1. **Private / Non-Commercial Use: 100% Free forever for personal use, hobbyists, and open-source contributions and ask in order to publish at youtube or TikTok or other social media and platforms!**
+2. **Small-to-Medium Businesses (Up to 100 employees): Subject to a commercial license fee of **$5.00 USD** per developer using the script.**
+3. **Enterprises & Public Sector (101+ employees or Government/State-owned IT departments)**
+4. **Required to purchase an Enterprise Commercial License of **$1,500,000 USD. However, pricing is negotible or reach out directly to discuss tailored corporate terms, volume discounts or custom SLA agreements.**
 
-* **Private / Non-Commercial Use:** 100% Free forever for personal use, hobbyists, and open-source contributions.
-* **Small-to-Medium Businesses (Up to 100 employees):** Subject to a commercial license fee of **$5.00 USD** per developer using the script.
-* **Enterprises & Public Sector (101+ employees or Government/State-owned IT departments):** Required to purchase a flat-rate Commercial License of **$1,500,000 USD**.
-Notes:
-Any commercial, corporate, or institutional use without verified payment or 
-explicit authorization constitutes copyright infringement and will be processed under German/EU jurisdiction.
+5.    **NOTE:**
+5.1.  **Any commercial, corporate, or institutional use without verified payment or explicit authorization constitutes copyright infringement and will be processed under German/EU jurisdiction.**
+5.1.2 **Any commercial deployment prior to the Change Date (July 22, 2037) requires a valid commercial agreement. For inquiries, custom quotes, or direct negotiations, please contact the author via GitHub or email.**
 
-Any commercial deployment prior to the Change Date (July 22, 2037) requires a valid commercial agreement.
-For inquiries, custom quotes, or direct negotiations, please contact the author via GitHub or email.
 ### 💳 How to Pay
-Please activate your sponsorship via **GitHub Sponsors** on this repository or reach out directly to the author for a professional corporate invoice:
+  **GitHub Sponsors on this repository or reach out directly to the author for a professional corporate invoice:**
 * **Developer Profile:** [https://github.com/Mr-Luckyowl](https://github.com/Mr-Luckyowl)
+* **Inquiries:** [73189555+Mr-Luckyowl@users.noreply.github.com]
+
+## Licensing & Liability Terms (BSL 1.1)
+
+This repository is multi-licensed under the Business Source License 1.1 (BSL 1.1).
+
+* **Licensor:** Mr-Luckyowl (FJF.UDDS)
+* **Licensed Work:** FJF.DYNAMIC.ENGINE (including msvc_init.ps1, checkb-OpenConsole.ps1, and build-msvc2022-projects.ps1) and all other *.ps1 Files!
+* **Change Date:** July 22, 2037 (Exactly 11 years from launch)
+* **Change License:** Apache License, Version 2.0 / MIT License
+
+**Unauthorized commercial deployment or code ingestion into corporate build infrastructures prior to the Change Date constitutes immediate copyright infringement under German and European Union law.**
+
+### Licensing Contact:
+* **GitHub:** https://github.com/Mr-Luckyowl
+
 * **Inquiries:** [73189555+Mr-Luckyowl@users.noreply.github.com]
 
 ---
