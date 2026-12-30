@@ -10,14 +10,111 @@ param(
 
     [switch]$Latest,
 
-    [switch]$NoClear
+    [switch]$NoClear,
+
+    [switch]$NoPwshSwitch
 )
+
+# 
+# ABFRAGE: Soll FJF.UDDS überhaupt geladen werden?
+# 
+class FjfUddsGate {
+    static [bool] ShouldLoad([int]$TimeoutSeconds = 3) {
+        if (-not [System.Environment]::UserInteractive -or [System.Console]::IsInputRedirected) {
+            return $false
+        }
+
+        [System.Console]::WriteLine()
+        [System.Console]::ForegroundColor = [System.ConsoleColor]::White
+        [System.Console]::WriteLine("[1] Normale pwsh Shell (Nichts laden)   [2] FJF.UDDS Matrix Engine laden")
+        [System.Console]::ForegroundColor = [System.ConsoleColor]::White
+        [System.Console]::Write("Auswahl (Standard: [1] in ${TimeoutSeconds}s): ")
+
+        $load = $false
+        $deadline = [System.DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+
+        try {
+            while ([System.DateTime]::UtcNow -lt $deadline) {
+                if ([System.Console]::KeyAvailable) {
+                    $key = [System.Console]::ReadKey($true)
+                    if ($key.KeyChar -eq '2') { $load = $true; break }
+                    if ($key.KeyChar -eq '1' -or $key.Key -eq [System.ConsoleKey]::Enter) { $load = $false; break }
+                }
+                [System.Threading.Thread]::Sleep(25)
+            }
+            [System.Console]::ForegroundColor = [System.ConsoleColor]::Yellow
+            [System.Console]::WriteLine($(if ($load) { '2' } else { '1' }))
+        }
+        finally {
+            [System.Console]::ResetColor()
+        }
+
+        return $load
+    }
+}
+
+# 2. Klasse: PowerShell-Locator & Diagnose (ohne Start-Process!)
+class PwshLocator {
+    static [string] FindBestPwsh() {
+        $pf = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::ProgramFiles)
+        $msiCandidates = @(
+            [System.IO.Path]::Combine($pf, 'PowerShell\7-preview\pwsh.exe'),
+            [System.IO.Path]::Combine($pf, 'PowerShell\7\pwsh.exe')
+        ) | Where-Object { [System.IO.File]::Exists($_) } |
+            ForEach-Object {
+                $v = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($_)
+                [PSCustomObject]@{
+                    Path    = $_
+                    Version = [version]::new($v.FileMajorPart, $v.FileMinorPart, $v.FileBuildPart, $v.FilePrivatePart)
+                }
+            } | Sort-Object -Property Version -Descending
+
+        if ($msiCandidates) { return $msiCandidates[0].Path }
+
+        $localApp = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::LocalApplicationData)
+        $winAppsAlias = [System.IO.Path]::Combine($localApp, 'Microsoft\WindowsApps\pwsh.exe')
+        if ([System.IO.File]::Exists($winAppsAlias)) { return $winAppsAlias }
+
+        return 'powershell.exe'
+    }
+
+    static [string] GetActiveHostInfo() {
+        $ver = $global:PSVersionTable.PSVersion.ToString()
+        $edition = $global:PSVersionTable.PSEdition
+        return "PowerShell $ver ($edition)"
+    }
+}
+
+# Wenn [1] oder Timeout -> Skript sofort beenden -> normale pwsh-Shell bleibt offen!
+# if (-not [FjfUddsGate]::ShouldLoad(10)) {
+#    return
+# }
+# Habe Schleife erweitert 
+# 1. Gate-Prüfung (überspringen, falls wir gerade aus PowerShell 5.1 hierher gewechselt sind)
+if ($env:FJF_UDDS_AUTOLOAD -ne '1') {
+    if (-not [FjfUddsGate]::ShouldLoad(10)) {
+        return
+    }
+}
+Remove-Item Env:FJF_UDDS_AUTOLOAD -ErrorAction SilentlyContinue
+
+# 2. Wenn wir noch in der alten Windows PowerShell 5.1 (Desktop) stecken -> jetzt in pwsh 7.x wechseln!
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    $bestPwsh = [PwshLocator]::FindBestPwsh()
+    if ($bestPwsh -ne 'powershell.exe') {
+        Write-Host "[INFO] Wechsle von PowerShell $($PSVersionTable.PSVersion) zu: $bestPwsh" -ForegroundColor DarkGray
+        $env:FJF_UDDS_AUTOLOAD = '1'
+        Start-Process -FilePath $bestPwsh -ArgumentList "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+        exit
+    }
+}
+
 
 $ErrorActionPreference = 'Stop'
 
 if (-not $NoClear) { Clear-Host }
 Write-Host "=====================================================================" -ForegroundColor Yellow
-Write-Host " FJF.UDDS // ARCHITECTURE & ENGINE SELECTOR" -ForegroundColor Cyan
+Write-Host "   SHELL:     $([PwshLocator]::GetActiveHostInfo())"                   -ForegroundColor White
 Write-Host "=====================================================================" -ForegroundColor Yellow
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -51,6 +148,7 @@ if ($installedVS.Count -eq 0) {
 }
 
 # VS-Auswahl auflösen (Parameter -> Latest -> Auto-Single -> Interaktiv)
+# was auch kommen wird durch Microsooft ich bin gewappnet, fck Losers!
 $selectedVS = $null
 if ($VsVersion) {
     $selectedVS = $installedVS | Where-Object { $_.Key -eq $VsVersion } | Select-Object -First 1

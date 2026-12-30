@@ -12,7 +12,7 @@
     Dieses Projekt steht unter der Business Source License 1.1 (BSL 1.1).
     Nutzung in Firmenumgebungen, staatlichen Stellen, Behörden sowie deren 
     EDV-Abteilungen (Commercial & Public Sector Use) ist strikt kostenpflichtig!
-    Kontakt für Lizenzanfragen: franjo_kiel [at] web [dot] de
+    Kontakt für Lizenzanfragen: 
     Alles Weitere in den Dateien: BITTE_Lesen.md und LICENSE.md
 
     ----------------------------------------------------------------------------------
@@ -20,11 +20,84 @@
     This project is licensed under the Business Source License 1.1 (BSL 1.1).
     Use in corporate environments, government agencies, public authorities, and their
     IT departments (Commercial & Public Sector Use) is strictly subject to a fee!
-    Contact for licensing inquiries: franjo_kiel [at] web [dot] de
+    Contact for licensing inquiries:  see github.com/mr-luckyowl
     For further details, see the files: BITTE_Lesen.md and LICENSE.md
 .LINK
     https://github.com/Mr-Luckyowl
 #>
+
+## 1. PowerShell Profile Paths (Windows)
+
+Windows PowerShell 5.1 and PowerShell 7+ use **separate default directories** for their profiles:
+
+| PowerShell Edition | Default Path (`CurrentUserCurrentHost`) |
+| :--- | :--- |
+| **Windows PowerShell 5.1**    | `C:\Users\%USERNAME%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` |
+| **PowerShell 7.x & Preview**  | `C:\Users\%USERNAME%\Documents\PowerShell\Microsoft.PowerShell_profile.ps1` |
+| **PowerShell 7.x**            | `%USERPROFILE%\Documents\PowerShell\Microsoft.PowerShell_profile.ps1` |
+
+
+> **Note on OneDrive:** If Windows Folder Backup is enabled for *Documents*, both directories are located under \
+`C:\Users\%USERNAME%\OneDrive\Documents\...`. \
+`same here or %USERPROFILE% `
+
+ You can check the active profile path of any running session at any time by running `$PROFILE`.
+
+### Setting Up a Central Master Profile (Recommended)
+To maintain your configuration in a **single** file, configure the PowerShell 5.1 profile to dynamically redirect to the PowerShell 7 profile:
+
+```powershell
+# Content of: 
+ ...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1
+    \$masterProfile = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "PowerShell\Microsoft.PowerShell_profile.ps1"
+
+if (Test-Path -LiteralPath \$masterProfile) {
+    . \$masterProfile
+} else {
+    Write-Warning "Master profile not found: \$masterProfile"
+}
+
+```
+
+---
+
+## 2. Usage & Execution (`msvc_init.ps1`)
+
+> **Important (Dot-Sourcing):** Always invoke the script with a leading dot (`. .\msvc_init.ps1`) so that the injected environment variables (`PATH`, `INCLUDE`, `LIB`, `Platform`, `VCPKG_ROOT`) persist in your current shell session.
+
+### Interactive Mode (Default)
+Automatically detects installed Visual Studio versions, Windows SDKs, and `vcpkg`, prompting only when multiple choices are available:
+```powershell
+. .\msvc_init.ps1
+```
+
+### Non-Interactive Quick Start (`-Latest`)
+Selects the latest Visual Studio version, `x64`, the newest Windows SDK, and `vcpkg` without any prompts:
+```powershell
+. .\msvc_init.ps1 -Latest
+```
+
+### Targeted Configuration via CLI Parameters
+```powershell
+# Latest VS version, explicitly targeting 32-bit (x86)
+. .\msvc_init.ps1 -Arch x86 -Latest
+
+# Explicit Visual Studio 2022 + specific SDK + preserve terminal output (ideal for logs/CI)
+. .\msvc_init.ps1 -VsVersion 2022 -Arch x64 -SdkVersion "10.0.26100.0" -NoClear
+```
+
+### Launching via Shortcut / Windows Terminal
+```powershell
+# PowerShell 7
+pwsh.exe -NoExit -ExecutionPolicy Bypass -File "C:\(\Path\to\msvc_init.\)ps1"
+
+# Windows PowerShell 5.1
+powershell.exe -NoExit -ExecutionPolicy Bypass -File "C:\(\Path\to\msvc_init.\)ps1"
+```
+
+
+
+
 
 # [simple]:
  msvc_init.ps1 -Latest
@@ -68,66 +141,7 @@ Dynamic initialization of the C/C++ build environment for **Visual Studio 2022 (
 
 ---
 
-## 1. PowerShell Profile Paths (Windows)
 
-Windows PowerShell 5.1 and PowerShell 7+ use **separate default directories** for their profiles:
-
-| PowerShell Edition | Default Path (`CurrentUserCurrentHost`) |
-| :--- | :--- |
-| **Windows PowerShell 5.1** | `C:\Users\<Username>\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` |
-| **PowerShell 7.x & Preview** | `C:\Users\<Username>\Documents\PowerShell\Microsoft.PowerShell_profile.ps1` |
-
-> **Note on OneDrive:** If Windows Folder Backup is enabled for *Documents*, both directories are located under `C:\Users\<Username>\OneDrive\Documents\...`. You can check the active profile path of any running session at any time by running `$PROFILE`.
-
-### Setting Up a Central Master Profile (Recommended)
-To maintain your configuration in a **single** file, configure the PowerShell 5.1 profile to dynamically redirect to the PowerShell 7 profile:
-
-```powershell
-# Content of: ...\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1
-\$masterProfile = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "PowerShell\Microsoft.PowerShell_profile.ps1"
-
-if (Test-Path -LiteralPath \$masterProfile) {
-    . \$masterProfile
-} else {
-    Write-Warning "Master profile not found: \$masterProfile"
-}
-```
-
----
-
-## 2. Usage & Execution (`msvc_init.ps1`)
-
-> **Important (Dot-Sourcing):** Always invoke the script with a leading dot (`. .\msvc_init.ps1`) so that the injected environment variables (`PATH`, `INCLUDE`, `LIB`, `Platform`, `VCPKG_ROOT`) persist in your current shell session.
-
-### Interactive Mode (Default)
-Automatically detects installed Visual Studio versions, Windows SDKs, and `vcpkg`, prompting only when multiple choices are available:
-```powershell
-. .\msvc_init.ps1
-```
-
-### Non-Interactive Quick Start (`-Latest`)
-Selects the latest Visual Studio version, `x64`, the newest Windows SDK, and `vcpkg` without any prompts:
-```powershell
-. .\msvc_init.ps1 -Latest
-```
-
-### Targeted Configuration via CLI Parameters
-```powershell
-# Latest VS version, explicitly targeting 32-bit (x86)
-. .\msvc_init.ps1 -Arch x86 -Latest
-
-# Explicit Visual Studio 2022 + specific SDK + preserve terminal output (ideal for logs/CI)
-. .\msvc_init.ps1 -VsVersion 2022 -Arch x64 -SdkVersion "10.0.26100.0" -NoClear
-```
-
-### Launching via Shortcut / Windows Terminal
-```powershell
-# PowerShell 7
-pwsh.exe -NoExit -ExecutionPolicy Bypass -File "C:\(\Path\to\msvc_init.\)ps1"
-
-# Windows PowerShell 5.1
-powershell.exe -NoExit -ExecutionPolicy Bypass -File "C:\(\Path\to\msvc_init.\)ps1"
-```
 
 ---
 
@@ -160,14 +174,3 @@ The following environment variables are configured automatically:
 ```
 ---
 
-## 5. Updating Local Help Files (`Test_update-help.ps1`)
-
-Updates local PowerShell help files (automatically requests UAC elevation and skips modules without a `HelpInfoUri`):
-
-```powershell
-# Update only the currently running PowerShell instance
-.\Test_update-help.ps1
-
-# Automatically update all PowerShell instances installed on the system (5.1, 7.x, Preview) sequentially
-.\Test_update-help.ps1 -AllInstalledShells
-```
