@@ -131,9 +131,9 @@ This project is multi-licensed under the **Business Source License 1.1 (BSL 1.1)
 3. **Enterprises & Public Sector (101+ employees or Government/State-owned IT departments)**
 4. **Required to purchase an Enterprise Commercial License of **$1,500,000 USD. However, pricing is negotible or reach out directly to discuss tailored corporate terms, volume discounts or custom SLA agreements.**
 
-5.    **NOTE:**
-5.1.  **Any commercial, corporate, or institutional use without verified payment or explicit authorization constitutes copyright infringement and will be processed under German/EU jurisdiction.**
-5.1.2 **Any commercial deployment prior to the Change Date (July 22, 2037) requires a valid commercial agreement. For inquiries, custom quotes, or direct negotiations, please contact the author via GitHub or email.**
+5.**NOTE:**
+**Any commercial, corporate, or institutional use without verified payment or explicit authorization constitutes copyright infringement and will be processed under German/EU jurisdiction.**
+**Any commercial deployment prior to the Change Date (July 22, 2037) requires a valid commercial agreement. For inquiries, custom quotes, or direct negotiations, please contact the author via GitHub or email.**
 
 ### 💳 How to Pay
   **GitHub Sponsors on this repository or reach out directly to the author for a professional corporate invoice:**
