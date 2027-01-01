@@ -121,6 +121,9 @@ Open your VS Code `settings.json` file and append the profile directly before th
 ![Zweiter Screenshot](images/Developer-PowerShell_Insert_to_CLI_SETUP.png)
 
 
+![Dritter Screenshot](Open_User_Setting_Visual-Studio-Code_VSCodium.png)
+
+
 ---
 
 ## ⚖️ License & Commercial Pricing

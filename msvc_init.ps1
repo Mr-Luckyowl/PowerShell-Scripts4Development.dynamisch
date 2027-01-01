@@ -19,14 +19,14 @@ param(
 # ABFRAGE: Soll FJF.UDDS überhaupt geladen werden?
 # 
 class FjfUddsGate {
-    static [bool] ShouldLoad([int]$TimeoutSeconds = 3) {
+    static [bool] ShouldLoad([int]$TimeoutSeconds = 10) {
         if (-not [System.Environment]::UserInteractive -or [System.Console]::IsInputRedirected) {
             return $false
         }
 
-        [System.Console]::WriteLine()
+        [System.Console]::WriteLine("Zeile 27 startet")
         [System.Console]::ForegroundColor = [System.ConsoleColor]::White
-        [System.Console]::WriteLine("[1] Normale pwsh Shell (Nichts laden)   [2] FJF.UDDS Matrix Engine laden")
+        [System.Console]::WriteLine("[1] Normale pwsh Shell (Nichts laden)   [2] FJF.UDDS Engine laden")
         [System.Console]::ForegroundColor = [System.ConsoleColor]::White
         [System.Console]::Write("Auswahl (Standard: [1] in ${TimeoutSeconds}s): ")
 
@@ -84,7 +84,6 @@ class PwshLocator {
         return "PowerShell $ver ($edition)"
     }
 }
-
 # Wenn [1] oder Timeout -> Skript sofort beenden -> normale pwsh-Shell bleibt offen!
 # if (-not [FjfUddsGate]::ShouldLoad(10)) {
 #    return
@@ -99,16 +98,30 @@ if ($env:FJF_UDDS_AUTOLOAD -ne '1') {
 Remove-Item Env:FJF_UDDS_AUTOLOAD -ErrorAction SilentlyContinue
 
 # 2. Wenn wir noch in der alten Windows PowerShell 5.1 (Desktop) stecken -> jetzt in pwsh 7.x wechseln!
-if ($PSVersionTable.PSEdition -eq 'Desktop') {
+if ($PSVersionTable.PSEdition -eq 'Desktop' -and -not $NoPwshSwitch) {
     $bestPwsh = [PwshLocator]::FindBestPwsh()
     if ($bestPwsh -ne 'powershell.exe') {
-        Write-Host "[INFO] Wechsle von PowerShell $($PSVersionTable.PSVersion) zu: $bestPwsh" -ForegroundColor DarkGray
+        Write-Host "[INFO] Wechsle von PowerShell $($PSVersionTable.PSVersion) zu: $bestPwsh" -ForegroundColor Yellow
         $env:FJF_UDDS_AUTOLOAD = '1'
-        Start-Process -FilePath $bestPwsh -ArgumentList "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+        $ListeParam= @('-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+        # Start-Process -FilePath $bestPwsh -ArgumentList "-NoProfile -NoExit -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+        if ($VsVersion)  { $ListeParam += @('-VsVersion', $VsVersion) }
+        if ($Arch)       { $ListeParam += @('-Arch', $Arch) }
+        if ($SdkVersion) {
+            $cleanSdk = $SdkVersion.Trim('"', "'", ' ')
+            if ($cleanSdk) { $ListeParam += @('-SdkVersion', "`"$cleanSdk`"" ) }
+        }
+        if ($Latest)     { $ListeParam += '-Latest' }
+        if ($NoClear)    { $ListeParam += '-NoClear' }
+        
+        Start-Process -FilePath $bestPwsh -ArgumentList $ListeParam
         exit
     }
 }
 
+if ($Host.UI.RawUI) {
+    $Host.UI.RawUI.WindowTitle = "FJF.UDDS Engine | Initialisiere..."
+}
 
 $ErrorActionPreference = 'Stop'
 
@@ -312,7 +325,13 @@ $env:INCLUDE = "$vsPath\include;$sdkIncBase\ucrt;$sdkIncBase\um;$sdkIncBase\shar
 $sdkLibBase = Join-Path $kitsRoot "Lib\$sdk"
 $env:LIB    = "$vsPath\lib\$targetArch;$sdkLibBase\ucrt\$targetArch;$sdkLibBase\um\$targetArch;"
 
-# 6. HIGH-FINESSE STATUS DASHBOARD
+# 6. STATUS DASHBOARD
+if ($Host.UI.RawUI) {
+    $vcpkgTag = if ($vcpkgRoot) { " | vcpkg" } else { "" }
+    $title = "FJF.UDDS | $vsName | $($targetArch.ToUpper()) | SDK $sdk$vcpkgTag"
+    $Host.UI.RawUI.WindowTitle = $title
+    [System.Console]::Write("$([char]27)]0;$title$([char]7)")
+}
 if (-not $NoClear) { Clear-Host }
 Write-Host "=====================================================================" -ForegroundColor Yellow
 Write-Host " >>> FJF.UDDS MATRIX ENGINE DEPLOYED COMPLIANT <<<" -ForegroundColor Green
