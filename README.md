@@ -75,8 +75,10 @@ This patch completely eliminates the Microsoft batch script overhead and injects
 ## ⚙️ Quick Installation
 
 ### 1. Configure the Script
-  
- 
+
+`Overall_whatisIt.md`
+
+
 Make sure `msvc_init.ps1` is located in your desired scripts folder, for example:
 `C:\Users\%USERNAME%\Documents\PowerShell\msvc-inits\msvc_init.ps1`
 `C:\Users\%USERNAME%\Documents\PowerShell\Microsoft.PowerShell_profile.ps1`
