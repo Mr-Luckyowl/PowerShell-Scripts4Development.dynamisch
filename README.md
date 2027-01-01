@@ -75,9 +75,8 @@ This patch completely eliminates the Microsoft batch script overhead and injects
 ## ⚙️ Quick Installation
 
 ### 1. Configure the Script
-## Changes done, pls see:
-#  Overall_wahtisIt.md and Announcement.md for detailed documentation
-# 
+  `Overall_wahtisIt.md`  `and Announcement.md for detailed documentation`
+ 
 Make sure `msvc_init.ps1` is located in your desired scripts folder, for example:
 `C:\Users\%USERNAME%\Documents\PowerShell\msvc-inits\msvc_init.ps1`
 `C:\Users\%USERNAME%\Documents\PowerShell\Microsoft.PowerShell_profile.ps1`
@@ -112,16 +111,14 @@ Open your VS Code `settings.json` file and append the profile directly before th
     },
     "terminal.integrated.defaultProfile.windows": "FJF MSVC Core"
 ```
-![VS Code Integration](./images/Section_Visual_Studio_Code.png)
 
+![VS Code Integration](./images/Section_Visual_Studio_Code.png)
 
 ![Erster Screenshot](images/Developer_PowerShell-without-Microsoft-batch-Nonsense.png)
 
-
 ![Zweiter Screenshot](images/Developer-PowerShell_Insert_to_CLI_SETUP.png)
 
-
-![Dritter Screenshot](Open_User_Setting_Visual-Studio-Code_VSCodium.png)
+![Dritter Screenshot](images/Open_User_Setting_Visual-Studio-Code_VSCodium.png)
 
 
 ---
